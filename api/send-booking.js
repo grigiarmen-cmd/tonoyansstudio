@@ -7,8 +7,9 @@ export default async function handler(req, res) {
     return res.status(405).json({ message: 'Method Not Allowed' });
   }
 
-  const { name, email, phone, date, time, service, price, duration } = req.body;
+  const { name, email, phone, date, time, service, price, duration, studio } = req.body;
   const bookingDuration = parseInt(duration, 10) || 30;
+  const bookingStudio = (studio === 'BR BEAUTY STUDIO') ? 'BR BEAUTY STUDIO' : 'TONOYANS STUDIO';
 
   if (!name || !email || !date || !time) {
     return res.status(400).json({ message: 'Missing required fields' });
@@ -61,10 +62,15 @@ export default async function handler(req, res) {
   try {
     await dbClient.connect();
 
-    // Check if slot overlaps with any existing booking on this date
+    // Ensure studio column exists on existing deployments
+    await dbClient.query(
+      `ALTER TABLE bookings ADD COLUMN IF NOT EXISTS studio VARCHAR(100) DEFAULT 'TONOYANS STUDIO'`
+    );
+
+    // Check if slot overlaps with any existing booking on this date for the same studio
     const existing = await dbClient.query(
-      'SELECT id, time, duration FROM bookings WHERE date = $1',
-      [date]
+      `SELECT id, time, duration FROM bookings WHERE date = $1 AND COALESCE(studio, 'TONOYANS STUDIO') = $2`,
+      [date, bookingStudio]
     );
 
     const hasConflict = existing.rows.some(b => {
@@ -81,9 +87,9 @@ export default async function handler(req, res) {
 
     // Save booking into PostgreSQL
     await dbClient.query(
-      `INSERT INTO bookings (id, name, email, phone, date, time, service, price, duration, status, created_at)
-       VALUES ($1, $2, $3, $4, $5, $6, $7, $8, $9, 'confirmed', $10)`,
-      [bookingId, name, email, phone || '', date, time, service || '', price || '', bookingDuration, new Date().toISOString()]
+      `INSERT INTO bookings (id, name, email, phone, date, time, service, price, duration, studio, status, created_at)
+       VALUES ($1, $2, $3, $4, $5, $6, $7, $8, $9, $10, 'confirmed', $11)`,
+      [bookingId, name, email, phone || '', date, time, service || '', price || '', bookingDuration, bookingStudio, new Date().toISOString()]
     );
 
     // Save or update registered user
@@ -143,6 +149,10 @@ export default async function handler(req, res) {
           <td style="padding: 12px; border-bottom: 1px solid #eee; color: #111;">${phone || '-'}</td>
         </tr>
         <tr>
+          <td style="padding: 12px; border-bottom: 1px solid #eee; font-weight: 600; color: #555;">Studio</td>
+          <td style="padding: 12px; border-bottom: 1px solid #eee; color: #111;"><strong>${bookingStudio}</strong></td>
+        </tr>
+        <tr>
           <td style="padding: 12px; border-bottom: 1px solid #eee; font-weight: 600; color: #555;">Behandlung(en)</td>
           <td style="padding: 12px; border-bottom: 1px solid #eee; color: #111;"><strong>${service}</strong></td>
         </tr>
@@ -165,7 +175,7 @@ export default async function handler(req, res) {
     await transporter.sendMail({
       from: `"TONOYANS STUDIO Website" <${process.env.EMAIL_USER}>`,
       to: process.env.EMAIL_USER, // send to admin
-      subject: `Neue Terminanfrage: ${service}`,
+      subject: `[${bookingStudio}] Neue Terminanfrage: ${service}`,
       html: `
         <div style="font-family: 'Helvetica Neue', Arial, sans-serif; max-width: 600px; margin: 0 auto; padding: 40px 20px; background-color: #fcfcfc; border: 1px solid #eaeaea; border-radius: 12px; color: #333;">
           ${emailHeader}

@@ -34,6 +34,10 @@ async function main() {
   `);
 
   await client.query(`
+    ALTER TABLE bookings ADD COLUMN IF NOT EXISTS studio VARCHAR(100) DEFAULT 'TONOYANS STUDIO';
+  `);
+
+  await client.query(`
     CREATE TABLE IF NOT EXISTS registered_users (
       id VARCHAR(255) PRIMARY KEY,
       name VARCHAR(255) NOT NULL,

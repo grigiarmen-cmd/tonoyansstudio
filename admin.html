@@ -592,9 +592,16 @@
 
       <!-- Bookings Table -->
       <div class="data-card" id="tab-content-bookings">
-        <div class="table-header">
-          <h3>Aktuelle Termine (Automatische Echtzeit-Aktualisierung alle 2 Sek.)</h3>
-          <span style="font-size: 0.82rem; color: var(--text-muted);" id="last-updated-text">Zuletzt aktualisiert: jetzt</span>
+        <div class="table-header" style="flex-wrap: wrap; gap: 12px;">
+          <div>
+            <h3>Aktuelle Termine (Automatische Echtzeit-Aktualisierung alle 2 Sek.)</h3>
+            <span style="font-size: 0.82rem; color: var(--text-muted);" id="last-updated-text">Zuletzt aktualisiert: jetzt</span>
+          </div>
+          <div style="display: flex; gap: 8px; flex-wrap: wrap;" id="studio-filter-group">
+            <button type="button" class="studio-filter-btn active" data-studio="ALL" onclick="setStudioFilter('ALL')" style="padding: 6px 12px; border-radius: 6px; border: 1px solid rgba(255,255,255,0.2); background: rgba(255,255,255,0.12); color: #fff; cursor: pointer; font-size: 12px; font-weight: 600;">Alle Studios</button>
+            <button type="button" class="studio-filter-btn" data-studio="TONOYANS STUDIO" onclick="setStudioFilter('TONOYANS STUDIO')" style="padding: 6px 12px; border-radius: 6px; border: 1px solid rgba(203,172,99,0.4); background: rgba(203,172,99,0.12); color: #cbac63; cursor: pointer; font-size: 12px; font-weight: 600;">Tonoyans Studio</button>
+            <button type="button" class="studio-filter-btn" data-studio="BR BEAUTY STUDIO" onclick="setStudioFilter('BR BEAUTY STUDIO')" style="padding: 6px 12px; border-radius: 6px; border: 1px solid rgba(244,114,182,0.4); background: rgba(244,114,182,0.12); color: #f472b6; cursor: pointer; font-size: 12px; font-weight: 600;">BR Beauty Studio</button>
+          </div>
         </div>
         <div class="table-responsive">
           <table>
@@ -602,7 +609,7 @@
               <tr>
                 <th>ID / Datum</th>
                 <th>Kunde & Kontakt</th>
-                <th>Behandlung</th>
+                <th>Studio & Behandlung</th>
                 <th>Wunschtermin</th>
                 <th>Status</th>
                 <th>Aktionen</th>
@@ -993,6 +1000,17 @@ TONOYANS STUDIO Schleswig</textarea>
         reader.readAsDataURL(file);
       };
 
+      window.currentStudioFilter = 'ALL';
+      window.setStudioFilter = function(studio) {
+        window.currentStudioFilter = studio;
+        document.querySelectorAll('.studio-filter-btn').forEach(btn => {
+          const isMatch = btn.getAttribute('data-studio') === studio;
+          btn.style.boxShadow = isMatch ? '0 0 0 2px rgba(255,255,255,0.45)' : 'none';
+          btn.style.opacity = isMatch ? '1' : '0.65';
+        });
+        renderData();
+      };
+
       async function renderData() {
         try {
           const [bookingsRes, usersRes] = await Promise.all([
@@ -1020,11 +1038,23 @@ TONOYANS STUDIO Schleswig</textarea>
             return `${String(endH).padStart(2, '0')}:${String(endM).padStart(2, '0')}`;
           }
 
+          const activeStudioFilter = window.currentStudioFilter || 'ALL';
+          const filteredBookings = (bookings || []).filter(b => {
+            if (activeStudioFilter === 'ALL') return true;
+            return (b.studio || 'TONOYANS STUDIO') === activeStudioFilter;
+          });
+
           const bookingsBody = document.getElementById('bookings-table-body');
-          if (!bookings || bookings.length === 0) {
+          if (!filteredBookings || filteredBookings.length === 0) {
             bookingsBody.innerHTML = `<tr><td colspan="6" style="text-align:center; color: var(--text-muted); padding: 24px;">Keine Buchungen vorhanden</td></tr>`;
           } else {
-            bookingsBody.innerHTML = bookings.map(b => `
+            bookingsBody.innerHTML = filteredBookings.map(b => {
+              const studioName = b.studio || 'TONOYANS STUDIO';
+              const isBR = studioName === 'BR BEAUTY STUDIO';
+              const studioBadge = isBR
+                ? `<span style="display:inline-block; margin-bottom:5px; padding:2px 8px; border-radius:4px; background:rgba(244,114,182,0.16); color:#f472b6; border:1px solid rgba(244,114,182,0.35); font-size:10px; font-weight:700; letter-spacing:0.06em;">BR BEAUTY STUDIO</span>`
+                : `<span style="display:inline-block; margin-bottom:5px; padding:2px 8px; border-radius:4px; background:rgba(203,172,99,0.16); color:#cbac63; border:1px solid rgba(203,172,99,0.35); font-size:10px; font-weight:700; letter-spacing:0.06em;">TONOYANS STUDIO</span>`;
+              return `
               <tr>
                 <td>
                   <strong>${b.id}</strong><br>
@@ -1036,6 +1066,7 @@ TONOYANS STUDIO Schleswig</textarea>
                   <small style="color: var(--text-muted);">${escapeHtml(b.phone || '-')}</small>
                 </td>
                 <td>
+                  ${studioBadge}<br>
                   <strong>${escapeHtml(b.service)}</strong><br>
                   <small style="color: var(--accent-gold);">${escapeHtml(b.price || '')}</small>
                 </td>
@@ -1056,7 +1087,8 @@ TONOYANS STUDIO Schleswig</textarea>
                   <button class="btn-delete" onclick="deleteBooking('${b.id}')" title="Endgültig löschen (keine E-Mail)"><i class="fa-solid fa-trash"></i></button>
                 </td>
               </tr>
-            `).join('');
+            `;
+            }).join('');
           }
 
           // Render Users

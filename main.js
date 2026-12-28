@@ -260,6 +260,7 @@ document.addEventListener('DOMContentLoaded', () => {
   let selectedServices = [];
   let isDamenBooking = false;
   let currentBookingDuration = 30; // Max 90 min
+  let currentBookingStudio = 'TONOYANS STUDIO';
 
   function getAvailableDamenServices() {
     const damenBtns = document.querySelectorAll('.booking-btn[data-category="damen"]');
@@ -499,16 +500,26 @@ document.addEventListener('DOMContentLoaded', () => {
       const service = btn.getAttribute('data-service') || 'Haarbehandlung';
       const price = btn.getAttribute('data-price') || 'ab 28 €';
       const category = btn.getAttribute('data-category') || '';
+      const studio = btn.getAttribute('data-studio') || 'TONOYANS STUDIO';
       const dur = parseInt(btn.getAttribute('data-duration'), 10) || 30;
       const durLabel = btn.getAttribute('data-duration-label') || (dur + ' Min.');
 
-      // Multi-service selection is strictly for Damen services
-      isDamenBooking = (category === 'damen') || 
+      currentBookingStudio = studio;
+      const studioSubtitle = document.getElementById('modal-studio-subtitle');
+      if (studioSubtitle) {
+        studioSubtitle.textContent = studio === 'BR BEAUTY STUDIO'
+          ? 'BR BEAUTY STUDIO • Barbara Radulj • E-Mail-Verifikation'
+          : 'TONOYANS STUDIO • E-Mail-Verifikation';
+      }
+
+      // Multi-service selection is strictly for Damen hair services at TONOYANS STUDIO
+      isDamenBooking = (studio === 'TONOYANS STUDIO') && (
+                       (category === 'damen') || 
                        service.toLowerCase().includes('damen') || 
                        service.toLowerCase().includes('balayage') || 
                        service.toLowerCase().includes('strähnen') || 
                        service.toLowerCase().includes('färbung') || 
-                       service.toLowerCase().includes('glossing');
+                       service.toLowerCase().includes('glossing'));
 
       currentBookingDuration = dur;
       selectedServices = [{
@@ -605,7 +616,7 @@ document.addEventListener('DOMContentLoaded', () => {
       if (res.ok) {
         const allBookings = await res.json();
         bookingsOnDate = allBookings
-          .filter(b => b.date === selectedDate)
+          .filter(b => b.date === selectedDate && (b.studio || 'TONOYANS STUDIO') === currentBookingStudio)
           .map(b => ({
             time: b.time,
             duration: parseInt(b.duration, 10) || 30
@@ -850,6 +861,7 @@ document.addEventListener('DOMContentLoaded', () => {
           const durToCheck = currentBookingDuration || 30;
           const isBooked = allBookings.some(b => {
             if (b.date !== dateVal) return false;
+            if ((b.studio || 'TONOYANS STUDIO') !== currentBookingStudio) return false;
             const bDur = parseInt(b.duration, 10) || 30;
             return intervalsOverlap(timeVal, durToCheck, b.time, bDur);
           });
@@ -930,9 +942,10 @@ document.addEventListener('DOMContentLoaded', () => {
       const time = document.getElementById('cust-time')?.value || '';
       const service = isDamenBooking && selectedServices.length > 0
         ? selectedServices.map(s => s.name).join(' + ')
-        : (modalServiceTitle ? modalServiceTitle.textContent : 'Haarbehandlung');
+        : (selectedServices[0]?.name || (modalServiceTitle ? modalServiceTitle.textContent : 'Behandlung'));
       const price = document.getElementById('modal-service-price')?.textContent || (modalServicePrice ? modalServicePrice.textContent : '');
       const duration = currentBookingDuration || 30;
+      const studio = currentBookingStudio || 'TONOYANS STUDIO';
 
       const submitBtn = step2Form.querySelector('button[type="submit"]');
       if (submitBtn) {
@@ -944,7 +957,7 @@ document.addEventListener('DOMContentLoaded', () => {
         const response = await fetch('/api/send-booking', {
           method: 'POST',
           headers: { 'Content-Type': 'application/json' },
-          body: JSON.stringify({ name, email, phone, date, time, service, price, duration })
+          body: JSON.stringify({ name, email, phone, date, time, service, price, duration, studio })
         });
 
         const resData = await response.json();
