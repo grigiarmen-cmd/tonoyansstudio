@@ -828,14 +828,63 @@ button {
 
 .br-beauty-plans {
   display: grid;
-  grid-template-columns: repeat(auto-fit, minmax(330px, 1fr));
+  grid-template-columns: repeat(3, minmax(0, 1fr));
   gap: 20px;
   align-items: stretch;
+}
+
+.br-beauty-plans .plan {
+  min-width: 0;
+  padding: 34px 30px;
+}
+
+.br-beauty-plans .plan h3 {
+  font-size: clamp(26px, 2.4vw, 38px);
+  line-height: 1.08;
+  letter-spacing: -0.03em;
+  margin: 18px 0 14px 0;
+  word-break: break-word;
 }
 
 .br-beauty-plans .plan:hover {
   flex: initial;
   transform: translateY(-4px);
+  border-color: rgba(139, 58, 82, 0.35);
+}
+
+.br-beauty-plans .plan-item-row {
+  gap: 14px;
+}
+
+.br-beauty-plans .item-text small {
+  font-size: 12px;
+  line-height: 1.45;
+  display: block;
+  margin-top: 3px;
+}
+
+.br-beauty-plans .br-plan-featured {
+  grid-column: span 2;
+  background: linear-gradient(135deg, #2b121a 0%, #1a0b10 100%) !important;
+  border-color: rgba(139, 58, 82, 0.5) !important;
+}
+
+@media (max-width: 1100px) {
+  .br-beauty-plans {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+  .br-beauty-plans .br-plan-featured {
+    grid-column: span 2;
+  }
+}
+
+@media (max-width: 720px) {
+  .br-beauty-plans {
+    grid-template-columns: 1fr;
+  }
+  .br-beauty-plans .br-plan-featured {
+    grid-column: span 1;
+  }
 }
 
 .br-category-note {
@@ -843,12 +892,7 @@ button {
   line-height: 1.5;
   color: #666;
   font-style: italic;
-  margin: -10px 0 18px;
-}
-
-.br-plan-featured {
-  background: #2b121a !important;
-  border-color: rgba(139, 58, 82, 0.45) !important;
+  margin: -6px 0 18px;
 }
 
 .plan-col {
