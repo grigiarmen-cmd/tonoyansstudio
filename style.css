@@ -776,12 +776,15 @@ button {
   border: 1px solid rgba(139, 58, 82, 0.25);
   box-shadow: 0 18px 40px rgba(0, 0, 0, 0.08);
   width: 100%;
-  max-width: 340px;
+  max-width: 100%;
+  height: auto !important;
+  aspect-ratio: auto !important;
 }
 
 .barbara-portrait-img {
-  width: 100%;
-  height: auto;
+  width: 100% !important;
+  height: auto !important;
+  object-fit: contain !important;
   display: block;
 }
 
