@@ -2133,6 +2133,9 @@ button {
 .stack-card-9 { top: 230px; z-index: 9; }
 .stack-card-10 { top: 245px; z-index: 10; }
 .stack-card-11 { top: 260px; z-index: 11; }
+.stack-card-12 { top: 275px; z-index: 12; }
+.stack-card-13 { top: 290px; z-index: 13; }
+.stack-card-14 { top: 305px; z-index: 14; }
 
 .stack-card img {
   width: 100%;
